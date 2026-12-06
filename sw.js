@@ -1,10 +1,13 @@
-const cacheName = 'tgbf-mobile-v2';
-const files = ['./','./index.html','./app.js','./forum.js','./style.css','./manifest.webmanifest',
-  './assets/icon-192.png','./assets/icon-512.png','./assets/logo-small.webp',
-  './assets/event-1.jpg','./assets/women-entrepreneurs-discussion.webp'];
-const urls = new Set(files.map(path=>new URL(path,self.registration.scope).href));
+const cacheName = 'tgbf-mobile-__VERSION__';
+const files = /* FILES */[];
+const known = new Set(files.map(file=>new URL(file,self.registration.scope).href));
+
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)));
+  event.waitUntil((async()=>{
+    const cache = await caches.open(cacheName);
+    await cache.addAll([...known].map(url=>new Request(url,{cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
@@ -15,18 +18,18 @@ self.addEventListener('activate',event=>{
   })());
 });
 self.addEventListener('fetch',event=>{
-  const key = new URL(event.request.url);
-  key.hash = '';
-  if (event.request.mode === 'navigate') key.search = '';
-  if(event.request.method!=='GET' || !urls.has(key.href)) return;
+  if(event.request.method!=='GET') return;
+  const url = new URL(event.request.url);
+  url.hash = '';
+  url.search = '';
+  url.pathname = url.pathname.replace(/\/index\.html$/,'/');
+  if(!known.has(url.href)) return;
   event.respondWith((async()=>{
-    const cache=await caches.open(cacheName);
+    const cache = await caches.open(cacheName);
     try {
-      const response=await fetch(event.request);
-      if(response.ok) await cache.put(key.href,response.clone());
-      return response;
+      return await fetch(event.request);
     } catch(error) {
-      const saved=await cache.match(key.href);
+      const saved = await cache.match(url.href);
       if(saved) return saved;
       throw error;
     }

@@ -1,7 +1,7 @@
 # TGBF Mobile
 
-[Open the mobile app](https://syamprasad7798-droid.github.io/tgbf-mobile/)
+[Open the installable app](https://syamprasad7798-droid.github.io/tgbf-mobile/).
 
-An installable progressive web app for the Telugu Global Business Forum. The app includes a searchable committee directory, event information, founding membership plans and contact links. After the first online load, the service worker makes the app content available offline. Email and telephone actions use the device’s apps.
+Each deployment builds the current main branch of [the TGBF website](https://github.com/syamprasad7798-droid/tgbf-website) at the mobile app’s URL. The builder adds installation metadata and offline support to the website’s own pages, images, styles and interactions.
 
-Run locally with `python3 -m http.server 8080` from this directory. GitHub Pages serves the root of the main branch. Update forum.js when the forum’s committee content or pricing changes. When changing the offline file list, increment the cache version in sw.js.
+Push to main or run **Publish the TGBF mobile app** in GitHub Actions to publish the latest website content. To build locally, use Node 24, a clean checkout of the website, and run `SITE_URL=https://example.org/tgbf-mobile/ node build-mobile.mjs /path/to/website` from this repository. Serve the resulting website/dist at /tgbf-mobile/.
