@@ -1,4 +1,4 @@
-const cacheName = 'tgbf-mobile-v1';
+const cacheName = 'tgbf-mobile-v2';
 const files = ['./','./index.html','./app.js','./forum.js','./style.css','./manifest.webmanifest',
   './assets/icon-192.png','./assets/icon-512.png','./assets/logo-small.webp',
   './assets/event-1.jpg','./assets/women-entrepreneurs-discussion.webp'];
@@ -15,15 +15,18 @@ self.addEventListener('activate',event=>{
   })());
 });
 self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET' || !urls.has(event.request.url)) return;
+  const key = new URL(event.request.url);
+  key.hash = '';
+  if (event.request.mode === 'navigate') key.search = '';
+  if(event.request.method!=='GET' || !urls.has(key.href)) return;
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
     try {
       const response=await fetch(event.request);
-      if(response.ok) await cache.put(event.request,response.clone());
+      if(response.ok) await cache.put(key.href,response.clone());
       return response;
     } catch(error) {
-      const saved=await cache.match(event.request);
+      const saved=await cache.match(key.href);
       if(saved) return saved;
       throw error;
     }
