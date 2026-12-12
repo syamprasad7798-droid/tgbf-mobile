@@ -2,6 +2,8 @@ name: Publish the TGBF mobile app
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '6,16,26,36,46,56 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -12,7 +14,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.release.outputs.publish }}
+      revision: ${{ steps.release.outputs.revision }}
+    steps:
+      - id: release
+        run: |
+          revision=$(git ls-remote --exit-code https://github.com/syamprasad7798-droid/tgbf-website.git refs/heads/main | cut -f1)
+          test -n "$revision"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          deployed=$(curl -fsSL --max-time 20 "https://syamprasad7798-droid.github.io/tgbf-mobile/website-revision.txt?run=$GITHUB_RUN_ID" || true)
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" && "$deployed" == "$revision" ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
   publish:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: syamprasad7798-droid/tgbf-website
-          ref: main
+          ref: ${{ needs.check.outputs.revision }}
           path: website
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -36,7 +57,9 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
       - name: Build website
-        run: node build-mobile.mjs website
+        run: |
+          node build-mobile.mjs website
+          git -C website rev-parse HEAD > website/dist/website-revision.txt
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
       - uses: actions/upload-pages-artifact@v3
